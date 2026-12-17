@@ -33,9 +33,10 @@ export type Sx = {
 function unwrap<T>(value: Responsive<T> | undefined): T | undefined {
   if (value == null) return undefined;
   if (typeof value === 'object' && ('xs' in value || 'sm' in value || 'md' in value)) {
-    return value.md ?? value.sm ?? value.xs;
+    const bp = value as { xs?: T; sm?: T; md?: T };
+    return bp.md ?? bp.sm ?? bp.xs;
   }
-  return value;
+  return value as T;
 }
 
 function space(n: number | undefined): string | undefined {
