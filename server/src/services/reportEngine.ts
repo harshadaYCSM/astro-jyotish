@@ -1,84 +1,27 @@
-import { getDignity, matchNatalRule } from '../rules/natalRules';
-import { matchTransitRule } from '../rules/transitRules';
-import type {
-  AstroReportResponse,
-  BirthInput,
-  NatalRuleMatch,
-  PlanetName,
-  PlanetPosition,
-  TransitRuleMatch,
-} from '../types/astro';
-import { FAST_PLANETS, GRAHAS, SIGN_NAMES, SLOW_PLANETS } from '../types/astro';
-import { getNatalAndTransitCharts, houseFrom } from './astroProvider';
+import { TRADITION } from '../config/tradition';
+import type { AstroReportResponse, BirthInput } from '../types/astro';
+import { calculateChart, houseFrom } from './ephemeris';
+import { localToUtc } from './time';
 
-function isPlanet(name: PlanetPosition['planet']): name is PlanetName {
-  return GRAHAS.includes(name as PlanetName);
-}
-
-function requirePlanet(planets: PlanetPosition[], name: PlanetName): PlanetPosition {
-  const found = planets.find((p) => p.planet === name);
-  if (!found) {
-    throw new Error(`Missing planet ${name} in chart snapshot`);
-  }
-  return found;
-}
-
-function natalMatches(planets: PlanetPosition[]): NatalRuleMatch[] {
-  return planets.filter((p): p is PlanetPosition & { planet: PlanetName } => isPlanet(p.planet)).map((p) => {
-    const dignity = getDignity(p.planet, p.sign);
-    const rule = matchNatalRule(p.planet, p.house, p.sign);
-    const match: NatalRuleMatch = {
-      planet: p.planet,
-      house: p.house,
-      sign: p.sign,
-      signName: p.signName,
-      effect: rule.effect,
-    };
-    if (dignity) match.dignity = dignity;
-    return match;
-  });
-}
-
-function transitMatches(
-  transitPlanets: PlanetPosition[],
-  natalMoonSign: PlanetPosition['sign'],
-  natalLagnaSign: PlanetPosition['sign'],
-): TransitRuleMatch[] {
-  const order = [...SLOW_PLANETS, ...FAST_PLANETS];
-  const ranked = transitPlanets
-    .filter((p): p is PlanetPosition & { planet: PlanetName } => isPlanet(p.planet))
-    .map((p) => {
-      const houseFromMoon = houseFrom(p.sign, natalMoonSign);
-      const houseFromLagna = houseFrom(p.sign, natalLagnaSign);
-      const rule = matchTransitRule(p.planet, houseFromMoon);
-      const match: TransitRuleMatch = {
-        planet: p.planet,
-        houseFromMoon,
-        houseFromLagna,
-        sign: p.sign,
-        signName: SIGN_NAMES[p.sign],
-        effect: rule.effect,
-        advice: rule.advice,
-        intensity: rule.intensity,
-        tags: rule.tags,
-      };
-      return match;
-    });
-
-  ranked.sort((a, b) => order.indexOf(a.planet) - order.indexOf(b.planet));
-  return ranked;
-}
+/** Transits are calculated for noon, local time, on the chosen date. */
+const TRANSIT_TIME = '12:00';
 
 export async function buildAstroReport(input: BirthInput): Promise<AstroReportResponse> {
-  const { natal, transit, transitDate, isMockData } = await getNatalAndTransitCharts(input);
-  const natalMoon = requirePlanet(natal.planets, 'Moon');
-  const natalLagnaSign = natal.ascendant.sign;
+  const { date, time, lat, lng, timezone } = input;
+  const transitDate = input.transitDate?.trim() || new Date().toISOString().slice(0, 10);
+
+  const natal = await calculateChart(localToUtc(date, time, timezone), lat, lng, TRADITION);
+  const transit = await calculateChart(localToUtc(transitDate, TRANSIT_TIME, timezone), lat, lng, TRADITION);
+  const natalMoon = natal.planets.find((p) => p.planet === 'Moon')!;
 
   return {
-    isMockData,
+    settings: TRADITION,
     natal,
-    transit: { ...transit, date: transitDate },
-    natalMatches: natalMatches(natal.planets),
-    transitMatches: transitMatches(transit.planets, natalMoon.sign, natalLagnaSign),
+    transit: { ...transit, date: transitDate, time: TRANSIT_TIME },
+    gochar: transit.planets.map((p) => ({
+      planet: p.planet,
+      houseFromMoon: houseFrom(p.sign, natalMoon.sign),
+      houseFromLagna: houseFrom(p.sign, natal.ascendant.sign),
+    })),
   };
 }

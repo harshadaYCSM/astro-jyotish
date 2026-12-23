@@ -15,8 +15,6 @@ export type RashiNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 export type Dignity = 'exalted' | 'debilitated' | 'own';
 
-export type TransitIntensity = 'high' | 'medium' | 'low';
-
 export interface BirthInput {
   date: string;
   time: string;
@@ -31,43 +29,35 @@ export interface PlanetPosition {
   sign: RashiNumber;
   signName: string;
   house: number;
+  /** Degrees within the sign, 0 to 30. */
   degree: number;
+  /** Sidereal longitude, 0 to 360. */
+  longitude: number;
   nakshatra: string;
+  pada: number;
+  dignity?: Dignity;
   isRetrograde: boolean;
 }
 
-export interface NatalRuleMatch {
-  planet: PlanetName;
-  house: number;
-  sign: RashiNumber;
-  signName: string;
-  dignity?: Dignity;
-  effect: string;
-}
-
-export interface TransitRuleMatch {
-  planet: PlanetName;
+export interface GocharPosition {
+  planet: ChartBodyName;
   houseFromMoon: number;
   houseFromLagna: number;
-  sign: RashiNumber;
-  signName: string;
-  effect: string;
-  advice: string;
-  intensity: TransitIntensity;
-  tags: string[];
 }
 
 export interface ChartSnapshot {
+  /** The instant the chart was calculated for. */
+  utc: string;
+  ayanamsaDegrees: number;
   ascendant: PlanetPosition;
   planets: PlanetPosition[];
 }
 
 export interface AstroReportResponse {
-  isMockData: boolean;
+  settings: { ayanamsa: string; node: string };
   natal: ChartSnapshot;
-  transit: ChartSnapshot & { date: string };
-  natalMatches: NatalRuleMatch[];
-  transitMatches: TransitRuleMatch[];
+  transit: ChartSnapshot & { date: string; time: string };
+  gochar: GocharPosition[];
 }
 
 export const PLANET_ABBR: Record<ChartBodyName, string> = {
