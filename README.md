@@ -7,7 +7,7 @@ A personal Vedic astrology (Jyotish) tool.
 - **Positions are calculated, never invented.** Charts come from Swiss Ephemeris, running locally. If something can't be calculated, the app shows an error.
 - **Interpretations come only from my own entries**, each with its source. Where there is no entry, the app says so.
 
-Sources: कुंडली तंत्र आणि मंत्र (व. दा. भट), Sampurna Jyotish (Krushnaji Vitthal Soman).
+Sources: कुंडली तंत्र आणि मंत्र (व. दा. भट), सुलभ ज्योतिष शास्त्र (कृ. वि. सोमण).
 
 ## Run
 
